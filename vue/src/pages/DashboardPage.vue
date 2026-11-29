@@ -158,6 +158,7 @@ watch(() => ui.version, load, { immediate: true });
     <article class="metric-card"><div class="metric-top">بدهی به تأمین‌کننده‌ها <span class="metric-icon icon-violet">◫</span></div><div class="metric-value">{{ metrics.payable }}</div><div class="metric-foot">مانده‌ی اسناد خرید</div></article>
   </div>
 
+  <div class="dash-stack">
   <article class="panel chart-panel">
     <div class="panel-heading">
       <div><h2>روند ۳۰ روز اخیر</h2><p>مجموع اسناد تأییدشده‌ی هر روز (تومان)</p></div>
@@ -165,7 +166,6 @@ watch(() => ui.version, load, { immediate: true });
     <TrendChart :days="daily" />
   </article>
 
-  <div class="lower-grid">
     <article class="panel table-panel">
       <div class="panel-heading">
         <div><h2>آخرین اسناد</h2><p>آخرین خریدها و فروش‌های ثبت‌شده</p></div>
@@ -203,4 +203,11 @@ watch(() => ui.version, load, { immediate: true });
       </div>
     </article>
   </div>
+  </div>
 </template>
+
+<style scoped>
+.dash-stack { display: grid; gap: 16px; }
+.chart-panel { margin: 0; padding: 16px 18px 12px; }
+.chart-panel .panel-heading { margin-bottom: 6px; }
+</style>

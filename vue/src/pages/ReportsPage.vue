@@ -65,17 +65,62 @@ loadMetrics();
     <article class="metric-card"><div class="metric-top">مطالبات باز <span class="metric-icon icon-amber">◫</span></div><div class="metric-value">{{ metrics.receivable }}</div><div class="metric-foot">از همه‌ی طرف حساب‌ها</div></article>
   </div>
 
-  <article class="panel report-shortcuts">
-    <div class="panel-heading">
-      <div>
-        <h2>گزارش‌های آماده</h2>
-        <p>هر گزارش را به‌صورت فایل CSV دانلود کنید. گزارش‌های دوره‌ای برای این ماه هستند.</p>
-      </div>
+  <section class="report-section">
+    <div class="section-title">
+      <h2>گزارش‌های آماده</h2>
+      <p>هر گزارش را به‌صورت فایل CSV دانلود کنید. گزارش‌های «این ماه» از اول ماه تا امروز را در بر می‌گیرند.</p>
     </div>
-    <div class="shortcut-grid">
-      <button v-for="r in REPORTS" :key="r.key" class="shortcut" type="button" :disabled="busy === r.key" @click="download(r)">
-        <span>⇩</span><strong>{{ r.title }}</strong><small>{{ r.sub }}</small>
-      </button>
+    <div class="report-grid">
+      <article v-for="r in REPORTS" :key="r.key" class="report-card">
+        <div class="report-top">
+          <span class="report-icon">⇩</span>
+          <span class="report-tag" :class="r.periodic ? 'tag-period' : 'tag-live'">{{ r.periodic ? 'این ماه' : 'وضعیت فعلی' }}</span>
+        </div>
+        <h3>{{ r.title }}</h3>
+        <p>{{ r.sub }}</p>
+        <button class="report-download" type="button" :disabled="busy === r.key" @click="download(r)">
+          <span v-if="busy === r.key" class="spinner" aria-hidden="true"></span>
+          {{ busy === r.key ? 'در حال آماده‌سازی…' : 'دانلود CSV' }}
+        </button>
+      </article>
     </div>
-  </article>
+  </section>
 </template>
+
+<style scoped>
+.report-section { margin-top: 22px; }
+.section-title h2 { margin: 0 0 4px; font-size: 18px; }
+.section-title p { margin: 0 0 16px; color: var(--muted, #667085); font-size: 14px; line-height: 1.8; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.report-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 20px; border-radius: 16px;
+  background: var(--panel, #fff); border: 1px solid var(--border, #e5e7eb);
+  box-shadow: 0 1px 2px #0000000a;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.report-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px #0000001a; border-color: #10b98166; }
+.report-card h3 { margin: 4px 0 0; font-size: 16px; }
+.report-card p { margin: 0; color: var(--muted, #667085); font-size: 13px; line-height: 1.8; flex: 1; }
+.report-top { display: flex; justify-content: space-between; align-items: center; }
+.report-icon {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: #10b9811a; color: #059669; font-size: 18px; font-weight: 700;
+}
+.report-tag { font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+.tag-period { background: #3b82f61a; color: #2563eb; }
+.tag-live { background: #f59e0b1a; color: #b45309; }
+.report-download {
+  margin-top: 6px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; cursor: pointer;
+  background: #10b981; color: #fff; font-weight: 600; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.report-download:hover:not(:disabled) { background: #059669; }
+.report-download:disabled { opacity: 0.7; cursor: progress; }
+.spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #ffffff66; border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>

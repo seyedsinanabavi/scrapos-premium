@@ -9,8 +9,8 @@ const props = defineProps({
 });
 
 const W = 720;
-const H = 240;
-const PAD = { top: 16, right: 16, bottom: 28, left: 64 };
+const H = 170;
+const PAD = { top: 12, right: 12, bottom: 24, left: 60 };
 const innerW = W - PAD.left - PAD.right;
 const innerH = H - PAD.top - PAD.bottom;
 
