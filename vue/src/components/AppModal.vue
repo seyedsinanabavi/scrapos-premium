@@ -11,7 +11,7 @@ const emit = defineEmits(["close"]);
     <section class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
         <div>
-          <span class="eyebrow">SCRAPOS WORKSPACE</span>
+          <span class="eyebrow">فضای کاری</span>
           <h2>{{ title }}</h2>
         </div>
         <button class="icon-btn" type="button" aria-label="بستن" @click="emit('close')">×</button>

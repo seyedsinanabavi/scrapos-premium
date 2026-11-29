@@ -27,7 +27,7 @@ const add = computed(() => ADD[props.page] || ["add", "افزودن مورد ج�
 <template>
   <div class="page-heading">
     <div>
-      <div class="eyebrow"><span class="live-dot"></span> SCRAPOS WORKSPACE</div>
+      <div class="eyebrow"><span class="live-dot"></span> فضای کاری</div>
       <h1>{{ title }}</h1>
       <p>{{ sub }}</p>
     </div>

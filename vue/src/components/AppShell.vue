@@ -108,7 +108,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
       <div class="brand">
         <div class="brand-mark"><span class="brand-symbol">↻</span></div>
         <div class="brand-copy">
-          <strong>SCRAP<span>OS</span></strong><small>RECYCLING INTELLIGENCE</small>
+          <strong>SCRAP<span>OS</span></strong><small>مدیریت هوشمند ضایعات</small>
         </div>
         <button class="icon-btn sidebar-close" type="button" aria-label="بستن منو" @click="openMenu(false)">×</button>
       </div>

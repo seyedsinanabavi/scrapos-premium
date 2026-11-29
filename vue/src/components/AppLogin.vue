@@ -31,7 +31,7 @@ function pick() {
     <section class="auth-card">
       <div class="auth-top">
         <span class="auth-logo">SCRAPOS</span>
-        <span class="eyebrow">WORKSPACE</span>
+        <span class="eyebrow">فضای کاری</span>
       </div>
 
       <!-- Signed in, but several businesses: choose one before entering. -->

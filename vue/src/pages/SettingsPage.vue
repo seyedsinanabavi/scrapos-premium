@@ -22,7 +22,6 @@ async function loadBusiness() {
       name: business.name,
       currency: business.currency,
       default_weight_unit: business.default_weight_unit,
-      language: business.language,
     });
     role.value = business.role;
   } catch (err) {
@@ -96,11 +95,6 @@ onMounted(() => {
         <label class="field"><span>واحد وزن پیش‌فرض</span>
           <select v-model="form.default_weight_unit" :disabled="!canEdit">
             <option value="kg">کیلوگرم</option><option value="ton">تن</option>
-          </select>
-        </label>
-        <label class="field"><span>زبان سیستم</span>
-          <select v-model="form.language" :disabled="!canEdit">
-            <option value="fa">فارسی</option><option value="en">English</option>
           </select>
         </label>
         <button class="btn btn-primary" type="submit" :disabled="!canEdit || saving" :title="canEdit ? '' : 'فقط مالک و مدیر می‌توانند تنظیمات را تغییر دهند.'">ذخیره تغییرات</button>
