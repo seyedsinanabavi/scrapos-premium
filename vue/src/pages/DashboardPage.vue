@@ -6,12 +6,13 @@ import { loadLists } from "../lib/apiPages.js";
 import { fmt, isoDay } from "../lib/format.js";
 import { toast } from "../lib/toast.js";
 import { ui, runAction } from "../stores/ui.js";
-import PageHeading from "../components/PageHeading.vue";
+import TrendChart from "../components/TrendChart.vue";
 
 const STATUS = { draft: "پیش‌نویس", confirmed: "تأیید شده", cancelled: "ابطال شده" };
 const STATUS_CLASS = { draft: "status-warning", confirmed: "status-success", cancelled: "status-danger" };
 
 const metrics = reactive({ sales: "…", salesFoot: "اسناد تأییدشده", purchases: "…", purchasesFoot: "اسناد تأییدشده", receivable: "…", payable: "…" });
+const daily = ref([]);
 const recent = ref([]);
 const loadingRecent = ref(true);
 const recentError = ref("");
@@ -20,15 +21,20 @@ const query = ref("");
 const visibleRecent = computed(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return recent.value;
-  return recent.value.filter((r) => Object.values(r).join(" ").toLowerCase().includes(q));
+  return recent.value.filter((r) => [r.number, r.kind, r.party, r.status].join(" ").toLowerCase().includes(q));
 });
 
-async function loadMetrics() {
+function periodDays(count) {
   const to = new Date();
   const from = new Date(to);
-  from.setDate(from.getDate() - 30);
+  from.setDate(from.getDate() - (count - 1));
+  return { from: isoDay(from), to: isoDay(to) };
+}
+
+async function loadMetrics() {
+  const { from, to } = periodDays(30);
   try {
-    const trade = await api(`/reports/trade-summary?from=${isoDay(from)}&to=${isoDay(to)}`);
+    const trade = await api(`/reports/trade-summary?from=${from}&to=${to}`);
     metrics.sales = fmt(trade.sales.total_minor);
     metrics.salesFoot = `${fmt(trade.sales.documents)} سند تأییدشده`;
     metrics.purchases = fmt(trade.purchases.total_minor);
@@ -47,6 +53,16 @@ async function loadMetrics() {
   }
 }
 
+async function loadDaily() {
+  const { from, to } = periodDays(30);
+  try {
+    daily.value = await api(`/reports/daily-trade?from=${from}&to=${to}`).then(unwrap);
+  } catch (err) {
+    daily.value = [];
+    toast(err.message);
+  }
+}
+
 async function loadRecent() {
   loadingRecent.value = true;
   recentError.value = "";
@@ -58,14 +74,19 @@ async function loadRecent() {
     ]);
     const partyName = new Map(parties.map((p) => [p.id, p.name]));
 
-    recent.value = [...sales.map((d) => ({ doc: d, kind: "فروش", base: "/sales" })), ...purchases.map((d) => ({ doc: d, kind: "خرید", base: "/purchases" }))]
+    recent.value = [
+      ...sales.map((d) => ({ doc: d, kind: "فروش", base: "/sales" })),
+      ...purchases.map((d) => ({ doc: d, kind: "خرید", base: "/purchases" })),
+    ]
       .sort((a, b) => String(b.doc.created_at).localeCompare(String(a.doc.created_at)))
       .slice(0, 10)
       .map(({ doc, kind, base }) => {
         const items = doc.items || [];
         const kg = items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
+        const outstanding = Number(doc.total_minor || 0) - Number(doc.paid_minor || 0);
         return {
-          invoicePath: `${base}/${doc.id}/invoice/pdf`,
+          id: doc.id,
+          base,
           number: doc.number,
           kind,
           party: partyName.get(doc.party_id) || "—",
@@ -73,6 +94,7 @@ async function loadRecent() {
           weight: items.length ? fmt(kg) : "—",
           total: fmt(doc.total_minor),
           status: doc.status,
+          canPayOnline: kind === "فروش" && doc.status === "confirmed" && outstanding > 0,
         };
       });
   } catch (err) {
@@ -84,10 +106,10 @@ async function loadRecent() {
 
 // The invoice needs the Bearer token and business header, so it is fetched with api() and opened as a blob.
 // The tab opens first, so browsers do not block it after the await.
-async function openInvoice(path) {
+async function openInvoice(row) {
   const win = window.open("", "_blank");
   try {
-    const blob = await api(path, { raw: true });
+    const blob = await api(`${row.base}/${row.id}/invoice/pdf`, { raw: true });
     const url = URL.createObjectURL(blob);
     if (win) win.location.href = url;
     else window.open(url, "_blank");
@@ -98,8 +120,19 @@ async function openInvoice(path) {
   }
 }
 
+// Starts a ZarinPal payment for the outstanding amount and sends the customer to the gateway page.
+async function payOnline(row) {
+  try {
+    const res = await api(`/sales/${row.id}/gateway-payments`, { method: "POST", body: {}, idempotent: true });
+    window.location.href = res.data.url;
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
 function load() {
   loadMetrics();
+  loadDaily();
   loadRecent();
 }
 
@@ -125,6 +158,13 @@ watch(() => ui.version, load, { immediate: true });
     <article class="metric-card"><div class="metric-top">بدهی به تأمین‌کننده‌ها <span class="metric-icon icon-violet">◫</span></div><div class="metric-value">{{ metrics.payable }}</div><div class="metric-foot">مانده‌ی اسناد خرید</div></article>
   </div>
 
+  <article class="panel chart-panel">
+    <div class="panel-heading">
+      <div><h2>روند ۳۰ روز اخیر</h2><p>مجموع اسناد تأییدشده‌ی هر روز (تومان)</p></div>
+    </div>
+    <TrendChart :days="daily" />
+  </article>
+
   <div class="lower-grid">
     <article class="panel table-panel">
       <div class="panel-heading">
@@ -144,7 +184,7 @@ watch(() => ui.version, load, { immediate: true });
             <tr v-else-if="recentError"><td colspan="8">{{ recentError }}</td></tr>
             <tr v-else-if="!visibleRecent.length"><td colspan="8">سندی ثبت نشده است.</td></tr>
             <template v-else>
-              <tr v-for="r in visibleRecent" :key="r.invoicePath">
+              <tr v-for="r in visibleRecent" :key="r.base + r.id">
                 <td><strong class="mono">{{ r.number }}</strong></td>
                 <td>{{ r.kind }}</td>
                 <td>{{ r.party }}</td>
@@ -152,7 +192,10 @@ watch(() => ui.version, load, { immediate: true });
                 <td>{{ r.weight }}</td>
                 <td class="amount-cell">{{ r.total }}</td>
                 <td><span class="status" :class="STATUS_CLASS[r.status] || ''">{{ STATUS[r.status] || r.status }}</span></td>
-                <td><button class="btn btn-outline btn-sm" type="button" @click="openInvoice(r.invoicePath)">PDF</button></td>
+                <td class="row-actions">
+                  <button class="btn btn-outline btn-sm" type="button" @click="openInvoice(r)">PDF</button>
+                  <button v-if="r.canPayOnline" class="btn btn-primary btn-sm" type="button" @click="payOnline(r)">پرداخت آنلاین</button>
+                </td>
               </tr>
             </template>
           </tbody>

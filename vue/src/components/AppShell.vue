@@ -3,6 +3,20 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { pages } from "../data/pages.js";
 import { toast } from "../lib/toast.js";
+
+// The gateway sends the customer back with ?gateway=<status>; show the result once, then clean the URL.
+const GATEWAY_NOTICES = {
+  paid: "پرداخت با موفقیت ثبت شد.",
+  failed: "پرداخت ناموفق بود یا لغو شد.",
+  needs_review: "پرداخت دریافت شد اما ثبت آن نیاز به بررسی دارد.",
+  unknown: "درخواست پرداخت پیدا نشد.",
+};
+function showGatewayNotice() {
+  const status = new URLSearchParams(location.search).get("gateway");
+  if (!status) return;
+  toast(GATEWAY_NOTICES[status] || "وضعیت پرداخت نامشخص است.");
+  history.replaceState(null, "", location.pathname + location.hash);
+}
 import { business, userName, signOut } from "../stores/auth.js";
 import { ui, closeAll } from "../stores/ui.js";
 import ToastStack from "./ToastStack.vue";
@@ -82,6 +96,7 @@ onMounted(() => {
     dark.value = false;
   }
   applyTheme();
+  showGatewayNotice();
   window.addEventListener("keydown", onKey);
 });
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
