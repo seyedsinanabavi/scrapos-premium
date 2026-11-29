@@ -203,7 +203,6 @@ watch(() => ui.version, load, { immediate: true });
       </div>
     </article>
   </div>
-  </div>
 </template>
 
 <style scoped>
